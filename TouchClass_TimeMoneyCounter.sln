@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34728.123
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TouchClass_TimeMoneyCounter", "TouchClass_TimeMoneyCounter\TouchClass_TimeMoneyCounter.csproj", "{CAB52A4F-7ED9-4D36-8824-A9CC338B33BE}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CAB52A4F-7ED9-4D36-8824-A9CC338B33BE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CAB52A4F-7ED9-4D36-8824-A9CC338B33BE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CAB52A4F-7ED9-4D36-8824-A9CC338B33BE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CAB52A4F-7ED9-4D36-8824-A9CC338B33BE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {BD12067D-71E0-4A65-89DF-BD19B1E555B9}
+	EndGlobalSection
+EndGlobal
