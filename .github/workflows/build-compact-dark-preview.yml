@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - redesign/v1.5.0-compact-dark
+    tags:
+      - 'v1.5.0-beta.*'
   workflow_dispatch:
 
 permissions:
@@ -32,14 +34,14 @@ jobs:
 
       - name: Package release ZIP
         shell: pwsh
-        run: Compress-Archive -Path ./publish/* -DestinationPath ./GemGGoSan-TimeRateCalculator-v1.5.0-beta.1-Windows-x64.zip -Force
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./GemGGoSan-TimeRateCalculator-${{ github.ref_name }}-Windows-x64.zip -Force
 
       - name: Create GitHub prerelease
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5.0-beta.1
+          tag_name: ${{ github.ref_name }}
           target_commitish: ${{ github.sha }}
-          name: TimeRateCalculator-TouchClass v1.5.0 Beta 1
+          name: TimeRateCalculator-TouchClass ${{ github.ref_name }}
           prerelease: true
           draft: false
           generate_release_notes: true
@@ -52,4 +54,4 @@ jobs:
             - اصلاح Reset برای پاک‌کردن نرخ و تاریخچه جلسه
 
             خروجی برای Windows x64 و به‌صورت Self-contained است.
-          files: GemGGoSan-TimeRateCalculator-v1.5.0-beta.1-Windows-x64.zip
+          files: GemGGoSan-TimeRateCalculator-${{ github.ref_name }}-Windows-x64.zip
