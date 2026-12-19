@@ -167,9 +167,9 @@ namespace TouchClass_TimeMoneyCounter
 
             numRate.Location = new Point(9, 150);
             numRate.Size = new Size(102, 36);
-            numRate.BackColor = panelAlt;
+            numRate.BackColor = window;
             numRate.ForeColor = cyan;
-            numRate.BorderStyle = BorderStyle.FixedSingle;
+            numRate.BorderStyle = BorderStyle.None;
             numRate.Font = VFont(15F, FontStyle.Bold);
             numRate.TextAlign = HorizontalAlignment.Center;
 
@@ -264,7 +264,7 @@ namespace TouchClass_TimeMoneyCounter
                     CheckAlign = ContentAlignment.MiddleRight,
                     ForeColor = Color.White,
                     BackColor = Color.Transparent,
-                    Font = VFont(13.5F, FontStyle.Bold),
+                    Font = VFont(11.5F, FontStyle.Bold),
                     Cursor = Cursors.Hand,
                     UseVisualStyleBackColor = false
                 };
@@ -306,7 +306,8 @@ namespace TouchClass_TimeMoneyCounter
                 Text = "مبلغ نهایی :",
                 Location = new Point(177, 386),
                 Size = new Size(108, 40),
-                TextAlign = ContentAlignment.MiddleCenter,
+                TextAlign = ContentAlignment.MiddleRight,
+                RightToLeft = RightToLeft.Yes,
                 BackColor = Color.Transparent,
                 ForeColor = Color.FromArgb(235, 244, 250),
                 Font = VFont(11F, FontStyle.Bold)
@@ -640,8 +641,8 @@ namespace TouchClass_TimeMoneyCounter
     using SaveFileDialog sfd = new SaveFileDialog();
 
     sfd.Filter =
-        "Text File (*.txt)|*.txt|" +
         "PNG Image (*.png)|*.png|" +
+        "Text File (*.txt)|*.txt|" +
         "JPG Image (*.jpg)|*.jpg";
 
     sfd.FilterIndex = 1;
@@ -749,10 +750,29 @@ namespace TouchClass_TimeMoneyCounter
 
         private void SaveScreenshot(string filePath, System.Drawing.Imaging.ImageFormat format)
         {
-            Bitmap bmp = new Bitmap(this.Width, this.Height);
-            this.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            // Capture the real on-screen client pixels to avoid DrawToBitmap's black
+            // backgrounds on some WinForms controls and preserve native sharpness.
+            using Bitmap bmp = new Bitmap(ClientSize.Width, ClientSize.Height,
+                System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Graphics graphics = Graphics.FromImage(bmp))
+            {
+                graphics.CopyFromScreen(PointToScreen(Point.Empty), Point.Empty,
+                    ClientSize, CopyPixelOperation.SourceCopy);
+            }
 
-            bmp.Save(filePath, format);
+            if (format.Guid == System.Drawing.Imaging.ImageFormat.Jpeg.Guid)
+            {
+                var encoder = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()
+                    .First(x => x.FormatID == System.Drawing.Imaging.ImageFormat.Jpeg.Guid);
+                using var parameters = new System.Drawing.Imaging.EncoderParameters(1);
+                parameters.Param[0] = new System.Drawing.Imaging.EncoderParameter(
+                    System.Drawing.Imaging.Encoder.Quality, 95L);
+                bmp.Save(filePath, encoder, parameters);
+            }
+            else
+            {
+                bmp.Save(filePath, System.Drawing.Imaging.ImageFormat.Png);
+            }
 
             MessageBox.Show(
                 "اسکرین‌شات با موفقیت ذخیره شد 📸",
@@ -846,7 +866,13 @@ namespace TouchClass_TimeMoneyCounter
         {
             txtTitle.ReadOnly = locked;
             numRate.Enabled = !locked;
-            foreach (CheckBox check in categoryChecks) check.Enabled = !locked;
+            // Keep the checked state visibly blue while preventing changes during a session.
+            foreach (CheckBox check in categoryChecks)
+            {
+                check.Enabled = true;
+                check.AutoCheck = !locked;
+                check.Cursor = locked ? Cursors.Default : Cursors.Hand;
+            }
             txtTitle.BackColor = locked
                 ? Color.FromArgb(19, 28, 39)
                 : Color.FromArgb(25, 39, 54);
@@ -997,21 +1023,16 @@ namespace TouchClass_TimeMoneyCounter
             public List<SessionEvent>? Events { get; set; } = new List<SessionEvent>();
         }
 
-        private string FormatSessionStamp(DateTime value)
-        {
-            string day = persianDays[(int)persianCalendar.GetDayOfWeek(value)];
-            return ToPersianDigits($"{day} | {value:HH:mm:ss}");
-        }
+        private string FormatSessionStamp(DateTime value) =>
+            ToPersianDigits(value.ToString("HH:mm:ss"));
 
         private void UpdateSessionTimes()
         {
             if (lblSessionTimes == null) return;
-            string start = startTime.HasValue ? ToPersianDigits(startTime.Value.ToString("HH:mm")) : "--:--";
             DateTime? endTime = running ? DateTime.Now : pauseTime;
-            string end = endTime.HasValue ? ToPersianDigits(endTime.Value.ToString("HH:mm")) : "--:--";
-            string startStamp = startTime.HasValue ? FormatSessionStamp(startTime.Value) : "—";
-            string endStamp = endTime.HasValue ? FormatSessionStamp(endTime.Value) : "—";
-            lblSessionTimes.Text = $"شروع جلسه : {startStamp}{Environment.NewLine}پایان جلسه : {endStamp}";
+            string startStamp = startTime.HasValue ? FormatSessionStamp(startTime.Value) : "--:--:--";
+            string endStamp = endTime.HasValue ? FormatSessionStamp(endTime.Value) : "--:--:--";
+            lblSessionTimes.Text = $"ساعت شروع : {startStamp}{Environment.NewLine}ساعت پایان : {endStamp}";
         }
 
         private void AddTimeUnitLabels()
