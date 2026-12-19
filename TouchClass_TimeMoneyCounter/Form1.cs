@@ -23,6 +23,9 @@ namespace TouchClass_TimeMoneyCounter
         private readonly PrivateFontCollection privateFonts = new PrivateFontCollection();
         private FontFamily? vazirmatnFamily;
         private Button btnRestore = null!;
+        private Label lblSessionTimes = null!;
+        private Label lblFinalCaption = null!;
+        private Label lblCurrency = null!;
         private ToolTip appToolTip = null!;
         private readonly List<CheckBox> categoryChecks = new List<CheckBox>();
         private string currentCategory = "";
@@ -84,7 +87,8 @@ namespace TouchClass_TimeMoneyCounter
             ApplyDarkTheme();
             InitializeExtraControls();
             timer1.Interval = 10;
-            lblTime.Text = "۰۰:۰۰:۰۰:۰۰";
+            lblTime.Text = "۰۰:۰۰:۰۰";
+            UpdateSessionTimes();
             lblAmount.Text = "۰";
             txtTitle.Text = TitlePlaceholder;
             numRate.Minimum = 0;
@@ -143,7 +147,7 @@ namespace TouchClass_TimeMoneyCounter
             Paint += Form1_Paint;
 
             lblPersianDateTime.Location = new Point(4, 1);
-            lblPersianDateTime.Size = new Size(286, 38);
+            lblPersianDateTime.Size = new Size(286, 36);
             lblPersianDateTime.BackColor = Color.Transparent;
             lblPersianDateTime.ForeColor = Color.FromArgb(220, 245, 250);
             lblPersianDateTime.BorderStyle = BorderStyle.None;
@@ -152,7 +156,7 @@ namespace TouchClass_TimeMoneyCounter
             lblPersianDateTime.AutoEllipsis = true;
             lblPersianDateTime.RightToLeft = RightToLeft.Yes;
 
-            txtTitle.Location = new Point(9, 72);
+            txtTitle.Location = new Point(9, 92);
             txtTitle.Size = new Size(280, 36);
             txtTitle.BackColor = panelAlt;
             txtTitle.ForeColor = muted;
@@ -161,7 +165,7 @@ namespace TouchClass_TimeMoneyCounter
             txtTitle.TextAlign = HorizontalAlignment.Center;
             txtTitle.RightToLeft = RightToLeft.Yes;
 
-            numRate.Location = new Point(9, 115);
+            numRate.Location = new Point(9, 134);
             numRate.Size = new Size(102, 37);
             numRate.BackColor = panelAlt;
             numRate.ForeColor = cyan;
@@ -169,7 +173,7 @@ namespace TouchClass_TimeMoneyCounter
             numRate.Font = VFont(15F, FontStyle.Bold);
             numRate.TextAlign = HorizontalAlignment.Center;
 
-            textBox5.Location = new Point(117, 115);
+            textBox5.Location = new Point(117, 134);
             textBox5.Size = new Size(172, 37);
             textBox5.BackColor = window;
             textBox5.ForeColor = Color.FromArgb(190, 219, 228);
@@ -178,8 +182,8 @@ namespace TouchClass_TimeMoneyCounter
             textBox5.Text = "قیمت هر دقیقه";
             textBox5.TextAlign = HorizontalAlignment.Center;
 
-            lblTime.Location = new Point(14, 207);
-            lblTime.Size = new Size(266, 64);
+            lblTime.Location = new Point(14, 222);
+            lblTime.Size = new Size(266, 62);
             lblTime.BackColor = Color.Transparent;
             lblTime.ForeColor = text;
             lblTime.Font = VFont(30F, FontStyle.Bold);
@@ -188,6 +192,7 @@ namespace TouchClass_TimeMoneyCounter
 
             textBox1.Visible = false;
 
+            textBox2.Visible = false;
             textBox2.Location = new Point(177, 386);
             textBox2.Size = new Size(108, 40);
             textBox2.BackColor = window;
@@ -198,6 +203,7 @@ namespace TouchClass_TimeMoneyCounter
             textBox2.TextAlign = HorizontalAlignment.Center;
             textBox2.RightToLeft = RightToLeft.Yes;
 
+            textBox3.Visible = false;
             textBox3.Location = new Point(8, 386);
             textBox3.Size = new Size(56, 40);
             textBox3.BackColor = window;
@@ -224,6 +230,10 @@ namespace TouchClass_TimeMoneyCounter
             StyleGlowButton(btnSave, border, cyan);
             StyleGlowButton(btnPin, border, cyan);
 
+            btnStartPause.Location = new Point(9, 175);
+            btnReset.Location = new Point(99, 175);
+            btnSave.Location = new Point(168, 175);
+
             btnPin.Location = new Point(270, 454);
             btnPin.Size = new Size(25, 25);
             btnPin.BackColor = panel;
@@ -246,15 +256,15 @@ namespace TouchClass_TimeMoneyCounter
                 {
                     Text = category,
                     Tag = category,
-                    Location = new Point(12 + i * 94, 43),
-                    Size = new Size(84, 25),
+                    Location = new Point(12 + i * 94, 64),
+                    Size = new Size(84, 26),
                     AutoSize = false,
                     RightToLeft = RightToLeft.Yes,
                     TextAlign = ContentAlignment.MiddleCenter,
                     CheckAlign = ContentAlignment.MiddleRight,
-                    ForeColor = Color.FromArgb(194, 222, 233),
+                    ForeColor = Color.White,
                     BackColor = Color.Transparent,
-                    Font = VFont(9.5F, FontStyle.Bold),
+                    Font = VFont(11.5F, FontStyle.Bold),
                     Cursor = Cursors.Hand,
                     UseVisualStyleBackColor = false
                 };
@@ -276,6 +286,43 @@ namespace TouchClass_TimeMoneyCounter
                 categoryChecks.Add(check);
                 Controls.Add(check);
             }
+
+            lblSessionTimes = new Label
+            {
+                Location = new Point(4, 39),
+                Size = new Size(286, 23),
+                TextAlign = ContentAlignment.MiddleCenter,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.FromArgb(20, 30, 43),
+                ForeColor = Color.FromArgb(230, 244, 250),
+                Font = VFont(8.5F, FontStyle.Bold),
+                RightToLeft = RightToLeft.Yes
+            };
+            Controls.Add(lblSessionTimes);
+            UpdateSessionTimes();
+
+            lblFinalCaption = new Label
+            {
+                Text = "مبلغ نهایی :",
+                Location = new Point(177, 386),
+                Size = new Size(108, 40),
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent,
+                ForeColor = Color.FromArgb(235, 244, 250),
+                Font = VFont(11F, FontStyle.Bold)
+            };
+            lblCurrency = new Label
+            {
+                Text = "تومان",
+                Location = new Point(8, 386),
+                Size = new Size(56, 40),
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent,
+                ForeColor = Color.FromArgb(151, 174, 190),
+                Font = VFont(11F, FontStyle.Bold)
+            };
+            Controls.Add(lblFinalCaption);
+            Controls.Add(lblCurrency);
 
             btnRestore = new Button
             {
@@ -399,6 +446,7 @@ namespace TouchClass_TimeMoneyCounter
 
                     startTime = DateTime.Now;
                     sessionEvents.Add(new SessionEvent { Time = startTime.Value, Type = "شروع" });
+                    UpdateSessionTimes();
                 }
                 else
                 {
@@ -419,6 +467,7 @@ namespace TouchClass_TimeMoneyCounter
             {
                 pauseTime = DateTime.Now;
                 sessionEvents.Add(new SessionEvent { Time = pauseTime.Value, Type = "وقفه" });
+                UpdateSessionTimes();
 
                 stopwatch.Stop();
                 elapsedTime += stopwatch.Elapsed;
@@ -940,20 +989,29 @@ namespace TouchClass_TimeMoneyCounter
             public List<SessionEvent>? Events { get; set; } = new List<SessionEvent>();
         }
 
+        private void UpdateSessionTimes()
+        {
+            if (lblSessionTimes == null) return;
+            string start = startTime.HasValue ? ToPersianDigits(startTime.Value.ToString("HH:mm")) : "--:--";
+            DateTime? endTime = running ? DateTime.Now : pauseTime;
+            string end = endTime.HasValue ? ToPersianDigits(endTime.Value.ToString("HH:mm")) : "--:--";
+            lblSessionTimes.Text = $"شروع جلسه : {start}     پایان جلسه : {end}";
+        }
+
         private void AddTimeUnitLabels()
         {
             var units = new[]
             {
-                (Text: "ساعت", X: 31),
-                (Text: "دقیقه", X: 112),
-                (Text: "ثانیه", X: 193)
+                (Text: "ساعت", X: 53),
+                (Text: "دقیقه", X: 113),
+                (Text: "ثانیه", X: 173)
             };
             foreach (var unit in units)
             {
                 Controls.Add(new Label
                 {
                     Text = unit.Text,
-                    Location = new Point(unit.X, 272),
+                    Location = new Point(unit.X, 284),
                     Size = new Size(68, 27),
                     TextAlign = ContentAlignment.MiddleCenter,
                     BackColor = Color.Transparent,
