@@ -73,7 +73,7 @@ namespace TouchClass_TimeMoneyCounter
 
             // Placeholder برای نام استاد
             txtTitle.Text = TitlePlaceholder;
-            txtTitle.ForeColor = Color.Gray;
+            txtTitle.ForeColor = Color.FromArgb(145, 164, 187);
 
             // رویدادهای Placeholder در InitializeTitlePlaceholder متصل می‌شوند.
             numRate.Minimum = 0;
@@ -106,7 +106,7 @@ namespace TouchClass_TimeMoneyCounter
             lblPersianDateTime.TextAlign = ContentAlignment.MiddleCenter;
 
             txtTitle.BackColor = panelAlt;
-            txtTitle.ForeColor = text;
+            txtTitle.ForeColor = txtTitle.Text == TitlePlaceholder ? muted : text;
             txtTitle.BorderStyle = BorderStyle.FixedSingle;
             txtTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             txtTitle.TextAlign = HorizontalAlignment.Center;
@@ -346,7 +346,7 @@ namespace TouchClass_TimeMoneyCounter
             if (txtTitle.Text == TitlePlaceholder)
             {
                 txtTitle.Text = "";
-                txtTitle.ForeColor = Color.Black;
+                txtTitle.ForeColor = Color.FromArgb(231, 239, 249);
                 txtTitle.Font = new Font(txtTitle.Font, FontStyle.Regular);
             }
         }
