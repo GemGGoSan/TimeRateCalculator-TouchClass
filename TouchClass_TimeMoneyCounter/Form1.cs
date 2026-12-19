@@ -333,7 +333,7 @@ namespace TouchClass_TimeMoneyCounter
             btnRestore = new Button
             {
                 Text = "↶",
-                Location = new Point(232, 451),
+                Location = new Point(232, 447),
                 Size = new Size(29, 29),
                 Font = VFont(15F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(100, 224, 238),
