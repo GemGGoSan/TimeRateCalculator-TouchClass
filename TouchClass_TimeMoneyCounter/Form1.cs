@@ -28,6 +28,7 @@ namespace TouchClass_TimeMoneyCounter
         private string currentCategory = "";
         private bool updatingCategory = false;
         private bool restoringRecovery = false;
+        private bool initializingForm = true;
         private readonly string recoveryFilePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "TouchClass_TimeMoneyCounter", "recovery.json");
@@ -90,6 +91,7 @@ namespace TouchClass_TimeMoneyCounter
             numRate.Maximum = decimal.MaxValue;
             UpdatePersianDateTime();
             btnRestore.Enabled = File.Exists(recoveryFilePath);
+            initializingForm = false;
         }
 
         // ---------------- EMBEDDED FONT + DARK NEON UI ----------------
@@ -760,6 +762,12 @@ namespace TouchClass_TimeMoneyCounter
 
         private void numRate_ValueChanged_1(object? sender, EventArgs? e)
         {
+            if (restoringRecovery)
+            {
+                totalRateBeforeChange = numRate.Value;
+                return;
+            }
+
             if (isRateLocked)
             {
                 MessageBox.Show(
@@ -830,7 +838,7 @@ namespace TouchClass_TimeMoneyCounter
 
         private void SaveRecoverySnapshot()
         {
-            if (restoringRecovery || IsDisposed) return;
+            if (initializingForm || restoringRecovery || IsDisposed) return;
             try
             {
                 string teacher = GetTeacherName();
