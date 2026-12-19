@@ -28,6 +28,7 @@ namespace TouchClass_TimeMoneyCounter
         private readonly List<CheckBox> categoryChecks = new List<CheckBox>();
         private string currentCategory = "";
         private bool updatingCategory = false;
+        private bool restoringRecovery = false;
         private readonly string recoveryFilePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "TouchClass_TimeMoneyCounter", "recovery.json");
@@ -782,5 +783,178 @@ namespace TouchClass_TimeMoneyCounter
             }
         }
 
+
+
+        private void SetInputLock(bool locked)
+        {
+            txtTitle.ReadOnly = locked;
+            numRate.Enabled = !locked;
+            foreach (CheckBox check in categoryChecks) check.Enabled = !locked;
+            txtTitle.BackColor = locked
+                ? Color.FromArgb(19, 28, 39)
+                : Color.FromArgb(25, 39, 54);
+        }
+
+        private string GetTeacherName()
+        {
+            string value = txtTitle.Text.Trim();
+            foreach (string prefix in new[] { "ضبط استاد :", "ادیت استاد :", "استریم استاد :" })
+                if (value.StartsWith(prefix, StringComparison.Ordinal))
+                    return value.Substring(prefix.Length).Trim();
+            return value == TitlePlaceholder ? "" : value;
+        }
+
+        private void ApplyTitlePrefix()
+        {
+            string name = GetTeacherName();
+            txtTitle.Text = currentCategory.Length == 0
+                ? (name.Length == 0 ? TitlePlaceholder : name)
+                : currentCategory + " استاد : " + name;
+            txtTitle.SelectionStart = txtTitle.TextLength;
+            txtTitle.ForeColor = name.Length == 0 && currentCategory.Length == 0
+                ? Color.FromArgb(151, 174, 190)
+                : Color.FromArgb(235, 244, 250);
+        }
+
+        private void TxtTitle_TextChanged(object? sender, EventArgs e)
+        {
+            if (!restoringRecovery && !IsDisposed) SaveRecoverySnapshot();
+        }
+
+        private static string ToPersianDigits(string value)
+        {
+            return value
+                .Replace('0', '۰').Replace('1', '۱').Replace('2', '۲')
+                .Replace('3', '۳').Replace('4', '۴').Replace('5', '۵')
+                .Replace('6', '۶').Replace('7', '۷').Replace('8', '۸')
+                .Replace('9', '۹');
+        }
+
+        private void SaveRecoverySnapshot()
+        {
+            if (restoringRecovery || IsDisposed) return;
+            try
+            {
+                string teacher = GetTeacherName();
+                if (teacher.Length == 0 && numRate.Value == 0 &&
+                    CurrentElapsed == TimeSpan.Zero && sessionEvents.Count == 0)
+                {
+                    DeleteRecoverySnapshot();
+                    return;
+                }
+
+                string? directory = Path.GetDirectoryName(recoveryFilePath);
+                if (directory != null) Directory.CreateDirectory(directory);
+                var state = new SessionRecoveryData
+                {
+                    TeacherName = teacher,
+                    Category = currentCategory,
+                    Rate = numRate.Value,
+                    ElapsedTicks = CurrentElapsed.Ticks,
+                    Events = sessionEvents.ToList()
+                };
+                File.WriteAllText(recoveryFilePath, JsonSerializer.Serialize(state));
+                if (btnRestore != null) btnRestore.Enabled = true;
+            }
+            catch { /* Recovery must never interrupt the timer. */ }
+        }
+
+        private void DeleteRecoverySnapshot()
+        {
+            try
+            {
+                if (File.Exists(recoveryFilePath)) File.Delete(recoveryFilePath);
+                if (btnRestore != null) btnRestore.Enabled = false;
+            }
+            catch { }
+        }
+
+        private void RestoreRecoverySnapshot()
+        {
+            try
+            {
+                if (!File.Exists(recoveryFilePath))
+                {
+                    MessageBox.Show("اطلاعات ذخیره‌شده‌ای برای بازیابی وجود ندارد.", "بازیابی اطلاعات",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    btnRestore.Enabled = false;
+                    return;
+                }
+
+                if (MessageBox.Show("اطلاعات فعلی با نسخه ذخیره‌شده جایگزین شود؟",
+                    "بازیابی اطلاعات", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return;
+
+                SessionRecoveryData? state = JsonSerializer.Deserialize<SessionRecoveryData>(
+                    File.ReadAllText(recoveryFilePath));
+                if (state == null) return;
+
+                restoringRecovery = true;
+                currentCategory = state.Category ?? "";
+                updatingCategory = true;
+                foreach (CheckBox check in categoryChecks)
+                    check.Checked = string.Equals(check.Tag?.ToString(), currentCategory, StringComparison.Ordinal);
+                updatingCategory = false;
+
+                string prefix = currentCategory.Length == 0 ? "" : currentCategory + " استاد : ";
+                txtTitle.Text = state.TeacherName.Length == 0
+                    ? (prefix.Length == 0 ? TitlePlaceholder : prefix)
+                    : prefix + state.TeacherName;
+                numRate.Value = Math.Max(numRate.Minimum, Math.Min(numRate.Maximum, state.Rate));
+                elapsedTime = TimeSpan.FromTicks(Math.Max(0, state.ElapsedTicks));
+                stopwatch.Reset();
+                sessionEvents.Clear();
+                if (state.Events != null) sessionEvents.AddRange(state.Events);
+
+                running = false;
+                timer1.Stop();
+                btnStartPause.Text = "شروع";
+                isRateLocked = elapsedTime > TimeSpan.Zero || sessionEvents.Count > 0;
+                SetInputLock(isRateLocked);
+                lblTime.Text = ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss\:ff"));
+                lblAmount.Text = ToPersianDigits(((decimal)CurrentElapsed.TotalMinutes * numRate.Value).ToString("N0"));
+                restoringRecovery = false;
+                MessageBox.Show("اطلاعات جلسه با موفقیت بازیابی شد. زمان‌سنج در حالت توقف قرار دارد.",
+                    "بازیابی انجام شد", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                restoringRecovery = false;
+                MessageBox.Show("بازیابی اطلاعات انجام نشد.\n" + ex.Message,
+                    "خطا در بازیابی", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private sealed class SessionRecoveryData
+        {
+            public string TeacherName { get; set; } = "";
+            public string Category { get; set; } = "";
+            public decimal Rate { get; set; }
+            public long ElapsedTicks { get; set; }
+            public List<SessionEvent>? Events { get; set; } = new List<SessionEvent>();
+        }
+
+        private void AddTimeUnitLabels()
+        {
+            var units = new[]
+            {
+                (Text: "ساعت", X: 31),
+                (Text: "دقیقه", X: 112),
+                (Text: "ثانیه", X: 193)
+            };
+            foreach (var unit in units)
+            {
+                Controls.Add(new Label
+                {
+                    Text = unit.Text,
+                    Location = new Point(unit.X, 272),
+                    Size = new Size(68, 27),
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    BackColor = Color.Transparent,
+                    ForeColor = Color.FromArgb(156, 190, 205),
+                    Font = VFont(10F, FontStyle.Bold)
+                });
+            }
+        }
     }
 }
