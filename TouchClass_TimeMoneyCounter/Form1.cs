@@ -169,7 +169,7 @@ namespace TouchClass_TimeMoneyCounter
 
             textBox5.Location = new Point(117, 115);
             textBox5.Size = new Size(172, 37);
-            textBox5.BackColor = Color.Transparent;
+            textBox5.BackColor = window;
             textBox5.ForeColor = Color.FromArgb(190, 219, 228);
             textBox5.BorderStyle = BorderStyle.None;
             textBox5.Font = VFont(10.4F, FontStyle.Bold);
@@ -188,7 +188,7 @@ namespace TouchClass_TimeMoneyCounter
 
             textBox2.Location = new Point(177, 386);
             textBox2.Size = new Size(108, 40);
-            textBox2.BackColor = Color.Transparent;
+            textBox2.BackColor = window;
             textBox2.ForeColor = text;
             textBox2.BorderStyle = BorderStyle.None;
             textBox2.Font = VFont(11F, FontStyle.Bold);
@@ -198,7 +198,7 @@ namespace TouchClass_TimeMoneyCounter
 
             textBox3.Location = new Point(8, 386);
             textBox3.Size = new Size(56, 40);
-            textBox3.BackColor = Color.Transparent;
+            textBox3.BackColor = window;
             textBox3.ForeColor = muted;
             textBox3.BorderStyle = BorderStyle.None;
             textBox3.Font = VFont(11F, FontStyle.Bold);
