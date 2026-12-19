@@ -56,18 +56,16 @@ namespace TouchClass_TimeMoneyCounter
         public Form1()
         {
             InitializeComponent();
-            // اتصال رویدادها
+            // رویدادها؛ اتصال Tick و ValueChanged در Designer انجام شده است.
             btnStartPause.Click += btnStartPause_Click;
             btnReset.Click += btnReset_Click;
-            timer1.Tick += timer1_Tick;
-            numRate.ValueChanged += numRate_ValueChanged;
             btnPin.Click += btnPin_Click;
 
             InitializeTitlePlaceholder();
+            ApplyDarkTheme();
 
             // تنظیم تایمر: هر 10 میلی‌ثانیه
             timer1.Interval = 10;
-            timer1.Tick += timer1_Tick;
 
             // مقدار اولیه
             lblTime.Text = "00:00:00:00";
@@ -77,10 +75,131 @@ namespace TouchClass_TimeMoneyCounter
             txtTitle.Text = TitlePlaceholder;
             txtTitle.ForeColor = Color.Gray;
 
-            txtTitle.Enter += TxtTitle_Enter_Placeholder;
-            txtTitle.Leave += TxtTitle_Leave;
+            // رویدادهای Placeholder در InitializeTitlePlaceholder متصل می‌شوند.
             numRate.Minimum = 0;
             numRate.Maximum = decimal.MaxValue;
+        }
+
+        // ---------------- COMPACT DARK THEME ----------------
+        private void ApplyDarkTheme()
+        {
+            Color window = Color.FromArgb(14, 18, 26);
+            Color panel = Color.FromArgb(23, 30, 42);
+            Color panelAlt = Color.FromArgb(28, 38, 53);
+            Color border = Color.FromArgb(48, 65, 84);
+            Color text = Color.FromArgb(231, 239, 249);
+            Color muted = Color.FromArgb(145, 164, 187);
+            Color cyan = Color.FromArgb(52, 211, 245);
+            Color green = Color.FromArgb(91, 239, 190);
+
+            BackColor = window;
+            ForeColor = text;
+            Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            ClientSize = new Size(294, 478);
+
+            lblPersianDateTime.BackColor = panel;
+            lblPersianDateTime.ForeColor = muted;
+            lblPersianDateTime.BorderStyle = BorderStyle.None;
+            lblPersianDateTime.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblPersianDateTime.TextAlign = ContentAlignment.MiddleCenter;
+
+            txtTitle.BackColor = panelAlt;
+            txtTitle.ForeColor = text;
+            txtTitle.BorderStyle = BorderStyle.FixedSingle;
+            txtTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            txtTitle.TextAlign = HorizontalAlignment.Center;
+
+            numRate.BackColor = panelAlt;
+            numRate.ForeColor = cyan;
+            numRate.BorderStyle = BorderStyle.FixedSingle;
+            numRate.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            numRate.TextAlign = HorizontalAlignment.Center;
+
+            textBox5.BackColor = window;
+            textBox5.ForeColor = muted;
+            textBox5.BorderStyle = BorderStyle.None;
+            textBox5.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            textBox5.TextAlign = HorizontalAlignment.Center;
+
+            lblTime.BackColor = window;
+            lblTime.ForeColor = text;
+            lblTime.Font = new Font("Segoe UI", 31F, FontStyle.Bold);
+            lblTime.AutoSize = false;
+            lblTime.Size = new Size(266, 65);
+            lblTime.TextAlign = ContentAlignment.MiddleCenter;
+
+            textBox1.BackColor = window;
+            textBox1.ForeColor = muted;
+            textBox1.BorderStyle = BorderStyle.None;
+            textBox1.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
+            textBox1.TextAlign = HorizontalAlignment.Center;
+
+            textBox2.BackColor = panel;
+            textBox2.ForeColor = text;
+            textBox2.BorderStyle = BorderStyle.FixedSingle;
+            textBox2.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            textBox2.TextAlign = HorizontalAlignment.Center;
+
+            textBox3.BackColor = panelAlt;
+            textBox3.ForeColor = green;
+            textBox3.BorderStyle = BorderStyle.FixedSingle;
+            textBox3.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
+            textBox3.TextAlign = HorizontalAlignment.Center;
+
+            lblAmount.BackColor = Color.FromArgb(15, 43, 43);
+            lblAmount.ForeColor = green;
+            lblAmount.BorderStyle = BorderStyle.FixedSingle;
+            lblAmount.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
+            lblAmount.TextAlign = ContentAlignment.MiddleCenter;
+
+            StyleActionButton(btnStartPause, Color.FromArgb(24, 105, 154), Color.FromArgb(89, 218, 255), Color.White);
+            StyleActionButton(btnReset, Color.FromArgb(47, 57, 73), Color.FromArgb(111, 143, 177), text);
+            StyleActionButton(btnSave, Color.FromArgb(24, 74, 79), cyan, Color.FromArgb(211, 250, 255));
+            StyleGlowButton(btnSave, border, cyan);
+            StyleGlowButton(btnPin, border, cyan);
+
+            btnPin.BackColor = panel;
+            btnPin.FlatStyle = FlatStyle.Flat;
+            btnPin.FlatAppearance.BorderSize = 1;
+            btnPin.FlatAppearance.BorderColor = border;
+            btnPin.FlatAppearance.MouseOverBackColor = panelAlt;
+            btnPin.Cursor = Cursors.Hand;
+            btnPin.TabStop = false;
+        }
+
+        private static void StyleActionButton(Button button, Color fill, Color accent, Color foreground)
+        {
+            button.UseVisualStyleBackColor = false;
+            button.BackColor = fill;
+            button.ForeColor = foreground;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.BorderColor = accent;
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(
+                Math.Min(255, fill.R + 15),
+                Math.Min(255, fill.G + 18),
+                Math.Min(255, fill.B + 20));
+            button.FlatAppearance.MouseDownBackColor = accent;
+            button.Cursor = Cursors.Hand;
+        }
+
+        private static void StyleGlowButton(Button button, Color normalBorder, Color glow)
+        {
+            button.MouseEnter += (_, _) =>
+            {
+                button.FlatAppearance.BorderSize = 2;
+                button.FlatAppearance.BorderColor = glow;
+                button.Invalidate();
+            };
+            button.MouseLeave += (_, _) =>
+            {
+                button.FlatAppearance.BorderSize = 1;
+                button.FlatAppearance.BorderColor = normalBorder;
+                button.Invalidate();
+            };
         }
 
         // ---------------- TIMER ----------------
@@ -197,8 +316,14 @@ namespace TouchClass_TimeMoneyCounter
             lblAmount.Text = "0";
             btnStartPause.Text = "شروع";
 
-            // بعد از ریست امکان تغییر قیمت دوباره فعال میشه
+            // ریست کامل جلسه و نرخ برای شروع یک جلسه تازه
+            sessionEvents.Clear();
+            startTime = null;
+            pauseTime = null;
+            resumeTime = null;
             isRateLocked = false;
+            totalRateBeforeChange = 0;
+            numRate.Value = 0;
         }
 
 
