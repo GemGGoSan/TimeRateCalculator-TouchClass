@@ -353,16 +353,11 @@ namespace TouchClass_TimeMoneyCounter
         // ---------------- TIMER ----------------
         private void timer1_Tick(object? sender, EventArgs e)
         {
-            TimeSpan t = stopwatch.Elapsed;
-
-            // نمایش تا صدم ثانیه
-            lblTime.Text = t.ToString(@"hh\:mm\:ss\:ff");
-
-            decimal ratePerMinute = numRate.Value;
-            decimal totalMinutes = (decimal)t.TotalMinutes;
-            decimal totalAmount = totalMinutes * ratePerMinute;
-
-            lblAmount.Text = totalAmount.ToString("N0");
+            TimeSpan t = CurrentElapsed;
+            lblTime.Text = ToPersianDigits(t.ToString(@"hh\:mm\:ss\:ff"));
+            decimal totalAmount = (decimal)t.TotalMinutes * numRate.Value;
+            lblAmount.Text = ToPersianDigits(totalAmount.ToString("N0"));
+            SaveRecoverySnapshot();
 
         }
 
@@ -371,7 +366,7 @@ namespace TouchClass_TimeMoneyCounter
         private void btnStartPause_Click(object? sender, EventArgs e)
         {
             // بررسی نام استاد
-            if (string.IsNullOrWhiteSpace(txtTitle.Text) || txtTitle.Text == TitlePlaceholder)
+            if (string.IsNullOrWhiteSpace(GetTeacherName()))
             {
                 MessageBox.Show(
                     "لطفاً نام استاد را وارد کنید!",
@@ -396,7 +391,7 @@ namespace TouchClass_TimeMoneyCounter
 
             if (!running)
             {
-                if (stopwatch.Elapsed == TimeSpan.Zero)
+                if (CurrentElapsed == TimeSpan.Zero)
                 {
                     // شروع جلسه از صفر، امکان تغییر قیمت باز است تا قبل از شروع
                     isRateLocked = true;
@@ -417,6 +412,8 @@ namespace TouchClass_TimeMoneyCounter
                 timer1.Start();
                 running = true;
                 btnStartPause.Text = "وقفه";
+                SetInputLock(true);
+                SaveRecoverySnapshot();
             }
             else
             {
@@ -424,12 +421,14 @@ namespace TouchClass_TimeMoneyCounter
                 sessionEvents.Add(new SessionEvent { Time = pauseTime.Value, Type = "وقفه" });
 
                 stopwatch.Stop();
+                elapsedTime += stopwatch.Elapsed;
+                stopwatch.Reset();
                 timer1.Stop();
                 running = false;
                 btnStartPause.Text = "شروع";
-
-                // حتی بعد از وقفه هم قیمت همچنان قفل باشه
                 isRateLocked = true;
+                SetInputLock(true);
+                SaveRecoverySnapshot();
             }
         }
 
@@ -460,18 +459,26 @@ namespace TouchClass_TimeMoneyCounter
             timer1.Stop();
             running = false;
 
-            lblTime.Text = "00:00:00:00";
-            lblAmount.Text = "0";
+            lblTime.Text = "۰۰:۰۰:۰۰:۰۰";
+            lblAmount.Text = "۰";
             btnStartPause.Text = "شروع";
-
-            // ریست کامل جلسه و نرخ برای شروع یک جلسه تازه
             sessionEvents.Clear();
             startTime = null;
             pauseTime = null;
             resumeTime = null;
+            elapsedTime = TimeSpan.Zero;
+            stopwatch.Reset();
             isRateLocked = false;
             totalRateBeforeChange = 0;
             numRate.Value = 0;
+            SetInputLock(false);
+            updatingCategory = true;
+            foreach (CheckBox check in categoryChecks) check.Checked = false;
+            updatingCategory = false;
+            currentCategory = "";
+            txtTitle.Text = TitlePlaceholder;
+            txtTitle.ForeColor = Color.FromArgb(151, 174, 190);
+            DeleteRecoverySnapshot();
         }
 
 
@@ -482,9 +489,7 @@ namespace TouchClass_TimeMoneyCounter
         private void InitializeTitlePlaceholder()
         {
             txtTitle.Text = TitlePlaceholder;
-            txtTitle.ForeColor = Color.Gray;
-            txtTitle.Font = new Font(txtTitle.Font, FontStyle.Bold);
-
+            txtTitle.ForeColor = Color.FromArgb(151, 174, 190);
             txtTitle.Enter += TxtTitle_Enter_Placeholder;
             txtTitle.Leave += TxtTitle_Leave_Placeholder;
         }
@@ -492,21 +497,21 @@ namespace TouchClass_TimeMoneyCounter
         private void TxtTitle_Enter_Placeholder(object? sender, EventArgs e)
         {
             if (txtTitle.Text == TitlePlaceholder)
-            {
-                txtTitle.Text = "";
-                txtTitle.ForeColor = Color.FromArgb(231, 239, 249);
-                txtTitle.Font = new Font(txtTitle.Font, FontStyle.Regular);
-            }
+                txtTitle.Text = currentCategory.Length == 0 ? "" : currentCategory + " استاد : ";
+            txtTitle.SelectionStart = txtTitle.TextLength;
+            txtTitle.ForeColor = Color.FromArgb(235, 244, 250);
         }
 
         private void TxtTitle_Leave_Placeholder(object? sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtTitle.Text))
             {
-                txtTitle.Text = TitlePlaceholder;
-                txtTitle.ForeColor = Color.Gray;
-                txtTitle.Font = new Font(txtTitle.Font, FontStyle.Bold);
+                txtTitle.Text = currentCategory.Length == 0 ? TitlePlaceholder : currentCategory + " استاد : ";
+                txtTitle.ForeColor = currentCategory.Length == 0
+                    ? Color.FromArgb(151, 174, 190)
+                    : Color.FromArgb(235, 244, 250);
             }
+            SaveRecoverySnapshot();
         }
 
 
@@ -521,7 +526,7 @@ namespace TouchClass_TimeMoneyCounter
                 $"{persianCalendar.GetMonth(now):00}/" +
                 $"{persianCalendar.GetDayOfMonth(now):00}";
 
-            lblPersianDateTime.Text = $"{date} | {now:HH:mm:ss}";
+            lblPersianDateTime.Text = ToPersianDigits($"{date} | {now:HH:mm:ss}");
         }
 
         private void SaveReportToTxt(string filePath)
@@ -533,7 +538,8 @@ namespace TouchClass_TimeMoneyCounter
             sb.AppendLine("==============================");
             sb.AppendLine();
 
-            sb.AppendLine($"نام استاد: {txtTitle.Text}");
+            sb.AppendLine($"نام استاد: {GetTeacherName()}");
+            sb.AppendLine($"نوع فعالیت: {(currentCategory.Length == 0 ? "—" : currentCategory)}");
             sb.AppendLine();
 
             sb.AppendLine("------------------------------");
@@ -561,7 +567,7 @@ namespace TouchClass_TimeMoneyCounter
             sb.AppendLine("------------------------------");
             sb.AppendLine("مدت زمان نهایی");
             sb.AppendLine("------------------------------");
-            sb.AppendLine(stopwatch.Elapsed.ToString(@"hh\:mm\:ss\:ff"));
+            sb.AppendLine(ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss\:ff")));
 
             sb.AppendLine();
             sb.AppendLine("------------------------------");
@@ -649,7 +655,7 @@ namespace TouchClass_TimeMoneyCounter
         private void Form1_Load(object sender, EventArgs e)
         {
             UpdatePersianDateTime();
-            this.FormClosing += Form1_FormClosing;
+            btnRestore.Enabled = File.Exists(recoveryFilePath);
         }
 
         private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
@@ -671,6 +677,7 @@ namespace TouchClass_TimeMoneyCounter
                 return;
             }
 
+            SaveRecoverySnapshot();
             resetTime = DateTime.Now; // پایان جلسه قبل از بستن
         }
 
@@ -770,7 +777,8 @@ namespace TouchClass_TimeMoneyCounter
             }
             else
             {
-                totalRateBeforeChange = numRate.Value; // ذخیره مقدار معتبر
+                totalRateBeforeChange = numRate.Value;
+                SaveRecoverySnapshot();
             }
         }
 
