@@ -1,24 +1,14 @@
-﻿namespace TouchClass_TimeMoneyCounter
+namespace TouchClass_TimeMoneyCounter;
+
+internal static class Program
 {
-    internal static class Program
+    [STAThread]
+    private static void Main()
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
-        [STAThread]
-        static void Main()
-        {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+        ApplicationConfiguration.Initialize();
 
-            // نمایش SplashForm به صورت modal
-            using (SplashForm splash = new SplashForm())
-            {
-                splash.ShowDialog();
-            }
-
-            // بعد از بسته شدن SplashForm، فرم اصلی اجرا میشه
-            Application.Run(new Form1());
-        }
+        // No single-instance mutex or shared process shutdown:
+        // every launch owns its own Form1, timers and session state.
+        Application.Run(new Form1());
     }
 }
