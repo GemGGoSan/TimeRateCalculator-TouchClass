@@ -93,86 +93,138 @@ namespace TouchClass_TimeMoneyCounter
             btnRestore.Enabled = File.Exists(recoveryFilePath);
         }
 
-        // ---------------- COMPACT DARK THEME ----------------
+        // ---------------- EMBEDDED FONT + DARK NEON UI ----------------
+        private void LoadEmbeddedFonts()
+        {
+            AddEmbeddedFont("TouchClass_TimeMoneyCounter.Fonts.Vazirmatn-Regular.ttf");
+            AddEmbeddedFont("TouchClass_TimeMoneyCounter.Fonts.Vazirmatn-Bold.ttf");
+            vazirmatnFamily = privateFonts.Families.FirstOrDefault(x => x.Name == "Vazirmatn");
+            if (vazirmatnFamily == null)
+                throw new InvalidOperationException("فونت وزیرمتن داخل برنامه پیدا نشد.");
+        }
+
+        private void AddEmbeddedFont(string resourceName)
+        {
+            using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
+                ?? throw new InvalidOperationException("Font resource not found: " + resourceName);
+            byte[] fontBytes = new byte[stream.Length];
+            stream.ReadExactly(fontBytes);
+            IntPtr memory = Marshal.AllocCoTaskMem(fontBytes.Length);
+            try
+            {
+                Marshal.Copy(fontBytes, 0, memory, fontBytes.Length);
+                privateFonts.AddMemoryFont(memory, fontBytes.Length);
+            }
+            finally { Marshal.FreeCoTaskMem(memory); }
+        }
+
+        private Font VFont(float size, FontStyle style = FontStyle.Regular) =>
+            new Font(vazirmatnFamily!, size, style, GraphicsUnit.Point);
+
         private void ApplyDarkTheme()
         {
-            Color window = Color.FromArgb(14, 18, 26);
-            Color panel = Color.FromArgb(23, 30, 42);
-            Color panelAlt = Color.FromArgb(28, 38, 53);
-            Color border = Color.FromArgb(48, 65, 84);
-            Color text = Color.FromArgb(231, 239, 249);
-            Color muted = Color.FromArgb(145, 164, 187);
-            Color cyan = Color.FromArgb(52, 211, 245);
-            Color green = Color.FromArgb(91, 239, 190);
+            Color window = Color.FromArgb(12, 17, 26);
+            Color panel = Color.FromArgb(20, 30, 43);
+            Color panelAlt = Color.FromArgb(25, 39, 54);
+            Color border = Color.FromArgb(48, 77, 94);
+            Color text = Color.FromArgb(235, 244, 250);
+            Color muted = Color.FromArgb(151, 174, 190);
+            Color cyan = Color.FromArgb(69, 211, 245);
+            Color green = Color.FromArgb(100, 235, 185);
 
             BackColor = window;
             ForeColor = text;
-            Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+            Font = VFont(9F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             ClientSize = new Size(294, 478);
+            DoubleBuffered = true;
+            Paint += Form1_Paint;
 
-            lblPersianDateTime.BackColor = panel;
-            lblPersianDateTime.ForeColor = muted;
+            lblPersianDateTime.Location = new Point(4, 1);
+            lblPersianDateTime.Size = new Size(286, 38);
+            lblPersianDateTime.BackColor = Color.Transparent;
+            lblPersianDateTime.ForeColor = Color.FromArgb(220, 245, 250);
             lblPersianDateTime.BorderStyle = BorderStyle.None;
-            lblPersianDateTime.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblPersianDateTime.Font = VFont(10.2F, FontStyle.Bold);
             lblPersianDateTime.TextAlign = ContentAlignment.MiddleCenter;
+            lblPersianDateTime.AutoEllipsis = true;
+            lblPersianDateTime.RightToLeft = RightToLeft.Yes;
 
+            txtTitle.Location = new Point(9, 72);
+            txtTitle.Size = new Size(280, 36);
             txtTitle.BackColor = panelAlt;
-            txtTitle.ForeColor = txtTitle.Text == TitlePlaceholder ? muted : text;
+            txtTitle.ForeColor = muted;
             txtTitle.BorderStyle = BorderStyle.FixedSingle;
-            txtTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            txtTitle.Font = VFont(12.5F, FontStyle.Bold);
             txtTitle.TextAlign = HorizontalAlignment.Center;
+            txtTitle.RightToLeft = RightToLeft.Yes;
 
+            numRate.Location = new Point(9, 115);
+            numRate.Size = new Size(102, 37);
             numRate.BackColor = panelAlt;
             numRate.ForeColor = cyan;
             numRate.BorderStyle = BorderStyle.FixedSingle;
-            numRate.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            numRate.Font = VFont(15F, FontStyle.Bold);
             numRate.TextAlign = HorizontalAlignment.Center;
 
-            textBox5.BackColor = window;
-            textBox5.ForeColor = muted;
+            textBox5.Location = new Point(117, 115);
+            textBox5.Size = new Size(172, 37);
+            textBox5.BackColor = Color.Transparent;
+            textBox5.ForeColor = Color.FromArgb(190, 219, 228);
             textBox5.BorderStyle = BorderStyle.None;
-            textBox5.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            textBox5.Font = VFont(10.4F, FontStyle.Bold);
+            textBox5.Text = "قیمت هر دقیقه";
             textBox5.TextAlign = HorizontalAlignment.Center;
 
-            lblTime.BackColor = window;
+            lblTime.Location = new Point(14, 207);
+            lblTime.Size = new Size(266, 64);
+            lblTime.BackColor = Color.Transparent;
             lblTime.ForeColor = text;
-            lblTime.Font = new Font("Segoe UI", 31F, FontStyle.Bold);
+            lblTime.Font = VFont(30F, FontStyle.Bold);
             lblTime.AutoSize = false;
-            lblTime.Size = new Size(266, 65);
             lblTime.TextAlign = ContentAlignment.MiddleCenter;
 
-            textBox1.BackColor = window;
-            textBox1.ForeColor = muted;
-            textBox1.BorderStyle = BorderStyle.None;
-            textBox1.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
-            textBox1.TextAlign = HorizontalAlignment.Center;
+            textBox1.Visible = false;
 
-            textBox2.BackColor = panel;
+            textBox2.Location = new Point(177, 386);
+            textBox2.Size = new Size(108, 40);
+            textBox2.BackColor = Color.Transparent;
             textBox2.ForeColor = text;
-            textBox2.BorderStyle = BorderStyle.FixedSingle;
-            textBox2.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            textBox2.BorderStyle = BorderStyle.None;
+            textBox2.Font = VFont(11F, FontStyle.Bold);
+            textBox2.Text = "مبلغ نهایی :";
             textBox2.TextAlign = HorizontalAlignment.Center;
+            textBox2.RightToLeft = RightToLeft.Yes;
 
-            textBox3.BackColor = panelAlt;
-            textBox3.ForeColor = green;
-            textBox3.BorderStyle = BorderStyle.FixedSingle;
-            textBox3.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
+            textBox3.Location = new Point(8, 386);
+            textBox3.Size = new Size(56, 40);
+            textBox3.BackColor = Color.Transparent;
+            textBox3.ForeColor = muted;
+            textBox3.BorderStyle = BorderStyle.None;
+            textBox3.Font = VFont(11F, FontStyle.Bold);
+            textBox3.Text = "تومان";
             textBox3.TextAlign = HorizontalAlignment.Center;
 
-            lblAmount.BackColor = Color.FromArgb(15, 43, 43);
+            lblAmount.Location = new Point(65, 386);
+            lblAmount.Size = new Size(110, 40);
+            lblAmount.BackColor = Color.Transparent;
             lblAmount.ForeColor = green;
-            lblAmount.BorderStyle = BorderStyle.FixedSingle;
-            lblAmount.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
+            lblAmount.BorderStyle = BorderStyle.None;
+            lblAmount.Font = VFont(17F, FontStyle.Bold);
             lblAmount.TextAlign = ContentAlignment.MiddleCenter;
 
-            StyleActionButton(btnStartPause, Color.FromArgb(24, 105, 154), Color.FromArgb(89, 218, 255), Color.White);
-            StyleActionButton(btnReset, Color.FromArgb(47, 57, 73), Color.FromArgb(111, 143, 177), text);
-            StyleActionButton(btnSave, Color.FromArgb(24, 74, 79), cyan, Color.FromArgb(211, 250, 255));
+            StyleActionButton(btnStartPause, Color.FromArgb(18, 105, 145), Color.FromArgb(75, 218, 250), Color.White);
+            StyleActionButton(btnReset, Color.FromArgb(39, 54, 69), Color.FromArgb(104, 151, 174), text);
+            StyleActionButton(btnSave, Color.FromArgb(18, 76, 78), cyan, Color.FromArgb(218, 255, 249));
+            btnStartPause.Font = VFont(12F, FontStyle.Bold);
+            btnReset.Font = VFont(11.5F, FontStyle.Bold);
+            btnSave.Font = VFont(11.5F, FontStyle.Bold);
             StyleGlowButton(btnSave, border, cyan);
             StyleGlowButton(btnPin, border, cyan);
 
+            btnPin.Location = new Point(270, 454);
+            btnPin.Size = new Size(25, 25);
             btnPin.BackColor = panel;
             btnPin.FlatStyle = FlatStyle.Flat;
             btnPin.FlatAppearance.BorderSize = 1;
@@ -182,7 +234,90 @@ namespace TouchClass_TimeMoneyCounter
             btnPin.TabStop = false;
         }
 
-        private static void StyleActionButton(Button button, Color fill, Color accent, Color foreground)
+        private void InitializeExtraControls()
+        {
+            appToolTip = new ToolTip();
+            string[] labels = { "ضبط", "ادیت", "استریم" };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                string category = labels[i];
+                CheckBox check = new CheckBox
+                {
+                    Text = category,
+                    Tag = category,
+                    Location = new Point(12 + i * 94, 43),
+                    Size = new Size(84, 25),
+                    AutoSize = false,
+                    RightToLeft = RightToLeft.Yes,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    CheckAlign = ContentAlignment.MiddleRight,
+                    ForeColor = Color.FromArgb(194, 222, 233),
+                    BackColor = Color.Transparent,
+                    Font = VFont(9.5F, FontStyle.Bold),
+                    Cursor = Cursors.Hand,
+                    UseVisualStyleBackColor = false
+                };
+                check.CheckedChanged += (_, _) =>
+                {
+                    if (updatingCategory) return;
+                    if (check.Checked)
+                    {
+                        updatingCategory = true;
+                        foreach (CheckBox other in categoryChecks)
+                            if (other != check) other.Checked = false;
+                        updatingCategory = false;
+                        currentCategory = category;
+                    }
+                    else if (!categoryChecks.Any(x => x.Checked)) currentCategory = "";
+                    ApplyTitlePrefix();
+                    SaveRecoverySnapshot();
+                };
+                categoryChecks.Add(check);
+                Controls.Add(check);
+            }
+
+            btnRestore = new Button
+            {
+                Text = "↶",
+                Location = new Point(238, 454),
+                Size = new Size(25, 25),
+                Font = VFont(15F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(100, 224, 238),
+                BackColor = Color.FromArgb(20, 30, 43),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                TabStop = false
+            };
+            btnRestore.FlatAppearance.BorderSize = 1;
+            btnRestore.FlatAppearance.BorderColor = Color.FromArgb(48, 77, 94);
+            btnRestore.Click += (_, _) => RestoreRecoverySnapshot();
+            Controls.Add(btnRestore);
+            appToolTip.SetToolTip(btnRestore, "بازیابی اطلاعات ذخیره‌شده");
+            StyleGlowButton(btnRestore, Color.FromArgb(48, 77, 94), Color.FromArgb(69, 211, 245));
+            AddTimeUnitLabels();
+        }
+
+        private void Form1_Paint(object? sender, PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+            DrawGlow(e.Graphics, new Rectangle(-150, -120, 330, 300), Color.FromArgb(80, 31, 170, 230));
+            DrawGlow(e.Graphics, new Rectangle(165, 115, 270, 285), Color.FromArgb(76, 27, 207, 151));
+            DrawGlow(e.Graphics, new Rectangle(-105, 315, 255, 230), Color.FromArgb(55, 20, 140, 180));
+        }
+
+        private static void DrawGlow(Graphics graphics, Rectangle bounds, Color centerColor)
+        {
+            using var path = new System.Drawing.Drawing2D.GraphicsPath();
+            path.AddEllipse(bounds);
+            using var brush = new System.Drawing.Drawing2D.PathGradientBrush(path)
+            {
+                CenterColor = centerColor,
+                SurroundColors = new[] { Color.FromArgb(0, centerColor) }
+            };
+            graphics.FillEllipse(brush, bounds);
+        }
+
+                private static void StyleActionButton(Button button, Color fill, Color accent, Color foreground)
         {
             button.UseVisualStyleBackColor = false;
             button.BackColor = fill;
