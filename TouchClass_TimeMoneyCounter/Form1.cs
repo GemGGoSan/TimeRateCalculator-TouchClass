@@ -234,8 +234,13 @@ namespace TouchClass_TimeMoneyCounter
             btnReset.Location = new Point(99, 192);
             btnSave.Location = new Point(168, 192);
 
-            btnPin.Location = new Point(270, 454);
+            btnPin.Location = new Point(266, 451);
             btnPin.Size = new Size(25, 25);
+            btnPin.Text = "";
+            btnPin.Image = null;
+            btnPin.FlatAppearance.BorderSize = 0;
+            btnPin.BackColor = Color.Transparent;
+            btnPin.Paint += DrawWhitePinIcon;
             btnPin.BackColor = panel;
             btnPin.FlatStyle = FlatStyle.Flat;
             btnPin.FlatAppearance.BorderSize = 1;
@@ -248,7 +253,7 @@ namespace TouchClass_TimeMoneyCounter
         private void InitializeExtraControls()
         {
             appToolTip = new ToolTip();
-            string[] labels = { "ضبط", "ادیت", "استریم" };
+            string[] labels = { "استریم", "ادیت", "ضبط" };
             for (int i = 0; i < labels.Length; i++)
             {
                 string category = labels[i];
@@ -295,7 +300,7 @@ namespace TouchClass_TimeMoneyCounter
                 BorderStyle = BorderStyle.FixedSingle,
                 BackColor = Color.FromArgb(20, 30, 43),
                 ForeColor = Color.FromArgb(245, 250, 255),
-                Font = VFont(8.2F, FontStyle.Bold),
+                Font = VFont(9.5F, FontStyle.Bold),
                 RightToLeft = RightToLeft.Yes
             };
             Controls.Add(lblSessionTimes);
@@ -328,8 +333,8 @@ namespace TouchClass_TimeMoneyCounter
             btnRestore = new Button
             {
                 Text = "↶",
-                Location = new Point(238, 454),
-                Size = new Size(25, 25),
+                Location = new Point(232, 451),
+                Size = new Size(29, 29),
                 Font = VFont(15F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(100, 224, 238),
                 BackColor = Color.FromArgb(20, 30, 43),
@@ -344,6 +349,31 @@ namespace TouchClass_TimeMoneyCounter
             appToolTip.SetToolTip(btnRestore, "بازیابی اطلاعات ذخیره‌شده");
             StyleGlowButton(btnRestore, Color.FromArgb(48, 77, 94), Color.FromArgb(69, 211, 245));
             AddTimeUnitLabels();
+        }
+
+        private void DrawWhitePinIcon(object? sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var pen = new Pen(Color.White, 2.0F)
+            {
+                StartCap = System.Drawing.Drawing2D.LineCap.Round,
+                EndCap = System.Drawing.Drawing2D.LineCap.Round,
+                LineJoin = System.Drawing.Drawing2D.LineJoin.Round
+            };
+            float cx = btnPin.ClientSize.Width / 2F;
+            using var path = new System.Drawing.Drawing2D.GraphicsPath();
+            path.AddLine(cx - 5.2F, 4.2F, cx + 5.2F, 4.2F);
+            path.AddLine(cx + 5.2F, 4.2F, cx + 4.1F, 8.2F);
+            path.AddLine(cx + 4.1F, 8.2F, cx + 2.4F, 10.1F);
+            path.AddLine(cx + 2.4F, 10.1F, cx + 2.4F, 15.1F);
+            path.AddLine(cx + 2.4F, 15.1F, cx - 2.4F, 15.1F);
+            path.AddLine(cx - 2.4F, 15.1F, cx - 2.4F, 10.1F);
+            path.AddLine(cx - 2.4F, 10.1F, cx - 4.1F, 8.2F);
+            path.AddLine(cx - 4.1F, 8.2F, cx - 5.2F, 4.2F);
+            g.DrawPath(pen, path);
+            g.DrawLine(pen, cx, 15.2F, cx, 21.3F);
+            g.DrawLine(pen, cx, 21.3F, cx - 2.1F, 19.1F);
         }
 
         private void Form1_Paint(object? sender, PaintEventArgs e)
@@ -748,16 +778,38 @@ namespace TouchClass_TimeMoneyCounter
 
         }
 
+        private const uint PW_RENDERFULLCONTENT = 0x00000002;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
+
         private void SaveScreenshot(string filePath, System.Drawing.Imaging.ImageFormat format)
         {
-            // Capture the real on-screen client pixels to avoid DrawToBitmap's black
-            // backgrounds on some WinForms controls and preserve native sharpness.
+            // Capture the application window directly, not the desktop. This prevents
+            // an overlapping Save As dialog or another window from entering the image.
+            using Bitmap fullWindow = new Bitmap(Width, Height,
+                System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Graphics graphics = Graphics.FromImage(fullWindow))
+            {
+                IntPtr hdc = graphics.GetHdc();
+                try
+                {
+                    if (!PrintWindow(Handle, hdc, PW_RENDERFULLCONTENT))
+                        throw new InvalidOperationException("ثبت تصویر پنجره برنامه انجام نشد.");
+                }
+                finally { graphics.ReleaseHdc(hdc); }
+            }
+
+            Point clientOffset = PointToScreen(ClientRectangle.Location);
+            clientOffset.Offset(-Location.X, -Location.Y);
             using Bitmap bmp = new Bitmap(ClientSize.Width, ClientSize.Height,
                 System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (Graphics graphics = Graphics.FromImage(bmp))
             {
-                graphics.CopyFromScreen(PointToScreen(Point.Empty), Point.Empty,
-                    ClientSize, CopyPixelOperation.SourceCopy);
+                graphics.DrawImage(fullWindow,
+                    new Rectangle(Point.Empty, ClientSize),
+                    new Rectangle(clientOffset, ClientSize), GraphicsUnit.Pixel);
             }
 
             if (format.Guid == System.Drawing.Imaging.ImageFormat.Jpeg.Guid)
