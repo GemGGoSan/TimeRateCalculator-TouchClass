@@ -86,7 +86,7 @@ namespace TouchClass_TimeMoneyCounter
             InitializeTitlePlaceholder();
             ApplyDarkTheme();
             InitializeExtraControls();
-            timer1.Interval = 10;
+            timer1.Interval = 1000;
             lblTime.Text = "۰۰:۰۰:۰۰";
             UpdateSessionTimes();
             lblAmount.Text = "۰";
@@ -516,6 +516,7 @@ namespace TouchClass_TimeMoneyCounter
             pauseTime = null;
             resumeTime = null;
             elapsedTime = TimeSpan.Zero;
+            UpdateSessionTimes();
             stopwatch.Reset();
             isRateLocked = false;
             totalRateBeforeChange = 0;
@@ -961,6 +962,11 @@ namespace TouchClass_TimeMoneyCounter
                 stopwatch.Reset();
                 sessionEvents.Clear();
                 if (state.Events != null) sessionEvents.AddRange(state.Events);
+                startTime = sessionEvents.FirstOrDefault(x => x.Type == "شروع")?.Time;
+                SessionEvent? lastEvent = sessionEvents.LastOrDefault();
+                pauseTime = lastEvent?.Type == "وقفه" ? lastEvent.Time :
+                    (lastEvent != null ? DateTime.Now : null);
+                resumeTime = lastEvent?.Type == "شروع" ? lastEvent.Time : null;
 
                 running = false;
                 timer1.Stop();
@@ -969,6 +975,7 @@ namespace TouchClass_TimeMoneyCounter
                 SetInputLock(isRateLocked);
                 lblTime.Text = ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss"));
                 lblAmount.Text = ToPersianDigits(((decimal)CurrentElapsed.TotalMinutes * numRate.Value).ToString("N0"));
+                UpdateSessionTimes();
                 restoringRecovery = false;
                 MessageBox.Show("اطلاعات جلسه با موفقیت بازیابی شد. زمان‌سنج در حالت توقف قرار دارد.",
                     "بازیابی انجام شد", MessageBoxButtons.OK, MessageBoxIcon.Information);
