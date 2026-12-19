@@ -1,0 +1,55 @@
+name: Build compact dark preview
+
+on:
+  push:
+    branches:
+      - redesign/v1.5.0-compact-dark
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj"
+
+      - name: Build Release
+        run: dotnet build "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj" --configuration Release --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj" --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output ./publish
+
+      - name: Package release ZIP
+        shell: pwsh
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./GemGGoSan-TimeRateCalculator-v1.5.0-beta.1-Windows-x64.zip -Force
+
+      - name: Create GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.5.0-beta.1
+          target_commitish: ${{ github.sha }}
+          name: TimeRateCalculator-TouchClass v1.5.0 Beta 1
+          prerelease: true
+          draft: false
+          generate_release_notes: true
+          body: |
+            نسخه آزمایشی بازطراحی رابط کاربری بر پایه ابعاد کامپکت نسخه 1.4.0.
+
+            - حفظ اندازه پنجره 294×478 و چیدمان اصلی
+            - تم Dark یکپارچه با رنگ‌بندی حرفه‌ای
+            - دکمه‌های مدرن با بازخورد Hover و Glow ظریف
+            - اصلاح Reset برای پاک‌کردن نرخ و تاریخچه جلسه
+
+            خروجی برای Windows x64 و به‌صورت Self-contained است.
+          files: GemGGoSan-TimeRateCalculator-v1.5.0-beta.1-Windows-x64.zip
