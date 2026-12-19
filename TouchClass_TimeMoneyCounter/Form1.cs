@@ -228,7 +228,6 @@ namespace TouchClass_TimeMoneyCounter
             btnReset.Font = VFont(11.5F, FontStyle.Bold);
             btnSave.Font = VFont(11.5F, FontStyle.Bold);
             StyleGlowButton(btnSave, border, cyan);
-            StyleGlowButton(btnPin, border, cyan);
 
             btnStartPause.Location = new Point(9, 192);
             btnReset.Location = new Point(99, 192);
@@ -238,14 +237,13 @@ namespace TouchClass_TimeMoneyCounter
             btnPin.Size = new Size(25, 25);
             btnPin.Text = "";
             btnPin.Image = null;
+            btnPin.UseVisualStyleBackColor = false;
+            btnPin.FlatStyle = FlatStyle.Flat;
             btnPin.FlatAppearance.BorderSize = 0;
+            btnPin.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            btnPin.FlatAppearance.MouseDownBackColor = Color.Transparent;
             btnPin.BackColor = Color.Transparent;
             btnPin.Paint += DrawWhitePinIcon;
-            btnPin.BackColor = panel;
-            btnPin.FlatStyle = FlatStyle.Flat;
-            btnPin.FlatAppearance.BorderSize = 1;
-            btnPin.FlatAppearance.BorderColor = border;
-            btnPin.FlatAppearance.MouseOverBackColor = panelAlt;
             btnPin.Cursor = Cursors.Hand;
             btnPin.TabStop = false;
         }
@@ -332,22 +330,23 @@ namespace TouchClass_TimeMoneyCounter
 
             btnRestore = new Button
             {
-                Text = "↶",
-                Location = new Point(232, 447),
-                Size = new Size(29, 29),
-                Font = VFont(15F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(100, 224, 238),
-                BackColor = Color.FromArgb(20, 30, 43),
+                Text = "",
+                Location = new Point(232, 451),
+                Size = new Size(25, 25),
+                BackColor = Color.Transparent,
+                ForeColor = Color.White,
+                UseVisualStyleBackColor = false,
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 TabStop = false
             };
-            btnRestore.FlatAppearance.BorderSize = 1;
-            btnRestore.FlatAppearance.BorderColor = Color.FromArgb(48, 77, 94);
+            btnRestore.FlatAppearance.BorderSize = 0;
+            btnRestore.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            btnRestore.FlatAppearance.MouseDownBackColor = Color.Transparent;
+            btnRestore.Paint += DrawRestoreIcon;
             btnRestore.Click += (_, _) => RestoreRecoverySnapshot();
             Controls.Add(btnRestore);
             appToolTip.SetToolTip(btnRestore, "بازیابی اطلاعات ذخیره‌شده");
-            StyleGlowButton(btnRestore, Color.FromArgb(48, 77, 94), Color.FromArgb(69, 211, 245));
             AddTimeUnitLabels();
         }
 
@@ -362,18 +361,34 @@ namespace TouchClass_TimeMoneyCounter
                 LineJoin = System.Drawing.Drawing2D.LineJoin.Round
             };
             float cx = btnPin.ClientSize.Width / 2F;
-            using var path = new System.Drawing.Drawing2D.GraphicsPath();
-            path.AddLine(cx - 5.2F, 4.2F, cx + 5.2F, 4.2F);
-            path.AddLine(cx + 5.2F, 4.2F, cx + 4.1F, 8.2F);
-            path.AddLine(cx + 4.1F, 8.2F, cx + 2.4F, 10.1F);
-            path.AddLine(cx + 2.4F, 10.1F, cx + 2.4F, 15.1F);
-            path.AddLine(cx + 2.4F, 15.1F, cx - 2.4F, 15.1F);
-            path.AddLine(cx - 2.4F, 15.1F, cx - 2.4F, 10.1F);
-            path.AddLine(cx - 2.4F, 10.1F, cx - 4.1F, 8.2F);
-            path.AddLine(cx - 4.1F, 8.2F, cx - 5.2F, 4.2F);
-            g.DrawPath(pen, path);
-            g.DrawLine(pen, cx, 15.2F, cx, 21.3F);
-            g.DrawLine(pen, cx, 21.3F, cx - 2.1F, 19.1F);
+            using var head = new System.Drawing.Drawing2D.GraphicsPath();
+            head.AddArc(cx - 5.8F, 3.2F, 11.6F, 8.0F, 180F, 180F);
+            head.AddLine(cx + 5.8F, 7.2F, cx + 3.5F, 13.0F);
+            head.AddLine(cx + 3.5F, 13.0F, cx - 3.5F, 13.0F);
+            head.AddLine(cx - 3.5F, 13.0F, cx - 5.8F, 7.2F);
+            g.DrawPath(pen, head);
+            g.DrawLine(pen, cx, 13.0F, cx, 21.4F);
+            g.DrawLine(pen, cx, 21.4F, cx - 2.4F, 18.9F);
+            g.DrawLine(pen, cx, 21.4F, cx + 2.4F, 18.9F);
+        }
+
+        private void DrawRestoreIcon(object? sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var pen = new Pen(Color.White, 2.0F)
+            {
+                StartCap = System.Drawing.Drawing2D.LineCap.Round,
+                EndCap = System.Drawing.Drawing2D.LineCap.Round
+            };
+
+            // Two opposing curved arrows forming a circular refresh/recovery symbol.
+            g.DrawArc(pen, 4.5F, 4.5F, 15.5F, 15.5F, 205F, 145F);
+            g.DrawLine(pen, 4.2F, 5.2F, 4.5F, 10.1F);
+            g.DrawLine(pen, 4.2F, 5.2F, 9.0F, 5.7F);
+            g.DrawArc(pen, 5.0F, 5.0F, 15.5F, 15.5F, 25F, 145F);
+            g.DrawLine(pen, 20.8F, 19.8F, 20.5F, 14.9F);
+            g.DrawLine(pen, 20.8F, 19.8F, 16.0F, 19.3F);
         }
 
         private void Form1_Paint(object? sender, PaintEventArgs e)
