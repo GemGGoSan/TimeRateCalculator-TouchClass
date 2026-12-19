@@ -6,6 +6,10 @@ using System.Globalization;
 using System.Text;
 using System.IO;
 using System.Diagnostics.Tracing;
+using System.Drawing.Text;
+using System.Runtime.InteropServices;
+using System.Reflection;
+using System.Text.Json;
 using static TouchClass_TimeMoneyCounter.Form1;
 
 
@@ -16,6 +20,18 @@ namespace TouchClass_TimeMoneyCounter
         private Stopwatch stopwatch = new Stopwatch();
         private TimeSpan elapsedTime = TimeSpan.Zero;
         private bool running = false;
+        private TimeSpan elapsedTime = TimeSpan.Zero;
+        private readonly PrivateFontCollection privateFonts = new PrivateFontCollection();
+        private FontFamily? vazirmatnFamily;
+        private Button btnRestore = null!;
+        private ToolTip appToolTip = null!;
+        private readonly List<CheckBox> categoryChecks = new List<CheckBox>();
+        private string currentCategory = "";
+        private bool updatingCategory = false;
+        private readonly string recoveryFilePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "TouchClass_TimeMoneyCounter", "recovery.json");
+        private TimeSpan CurrentElapsed => elapsedTime + stopwatch.Elapsed;
 
         private readonly PersianCalendar persianCalendar = new PersianCalendar();
 
@@ -56,28 +72,25 @@ namespace TouchClass_TimeMoneyCounter
         public Form1()
         {
             InitializeComponent();
-            // رویدادها؛ اتصال Tick و ValueChanged در Designer انجام شده است.
+            LoadEmbeddedFonts();
             btnStartPause.Click += btnStartPause_Click;
             btnReset.Click += btnReset_Click;
             btnPin.Click += btnPin_Click;
-
+            Load += Form1_Load;
+            FormClosing += Form1_FormClosing;
+            txtTitle.TextChanged += TxtTitle_TextChanged;
             InitializeTitlePlaceholder();
             ApplyDarkTheme();
-
-            // تنظیم تایمر: هر 10 میلی‌ثانیه
+            InitializeExtraControls();
             timer1.Interval = 10;
-
-            // مقدار اولیه
-            lblTime.Text = "00:00:00:00";
-            lblAmount.Text = "0";
-
-            // Placeholder برای نام استاد
+            lblTime.Text = "۰۰:۰۰:۰۰:۰۰";
+            lblAmount.Text = "۰";
             txtTitle.Text = TitlePlaceholder;
-            txtTitle.ForeColor = Color.FromArgb(145, 164, 187);
-
-            // رویدادهای Placeholder در InitializeTitlePlaceholder متصل می‌شوند.
             numRate.Minimum = 0;
             numRate.Maximum = decimal.MaxValue;
+            numRate.ValueChanged += numRate_ValueChanged_1;
+            UpdatePersianDateTime();
+            btnRestore.Enabled = File.Exists(recoveryFilePath);
         }
 
         // ---------------- COMPACT DARK THEME ----------------
