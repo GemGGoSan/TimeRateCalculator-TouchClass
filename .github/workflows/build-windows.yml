@@ -1,4 +1,4 @@
-name: Build Windows app
+name: Build and publish Windows Release
 
 on:
   push:
@@ -8,17 +8,48 @@ on:
     branches:
       - master
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
       - name: Restore
         run: dotnet restore "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj"
-      - name: Build
+
+      - name: Build Release
         run: dotnet build "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj" --configuration Release --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj" --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output ./publish
+
+      - name: Package release ZIP
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./GemGGoSan-TimeRateCalculator-Windows-x64.zip -Force
+
+      - name: Create GitHub prerelease
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0-beta.1
+          target_commitish: ${{ github.sha }}
+          name: GemGGoSan TimeRateCalculator v0.2.0-beta.1
+          prerelease: true
+          draft: false
+          generate_release_notes: true
+          body: |
+            نسخه آزمایشی برای بررسی رابط Dark Neon، اجرای چند نمونه مستقل و عملکرد دکمه «مجدد».
+
+            این خروجی برای Windows x64 و به‌صورت Self-contained منتشر شده است؛ نصب جداگانه .NET لازم نیست.
+            لطفاً قبل از استفاده جدی، عملکرد برنامه را بررسی کنید.
+          files: GemGGoSan-TimeRateCalculator-Windows-x64.zip
