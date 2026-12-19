@@ -32,9 +32,11 @@ namespace TouchClass_TimeMoneyCounter
         private bool updatingCategory = false;
         private bool restoringRecovery = false;
         private bool initializingForm = true;
-        private readonly string recoveryFilePath = Path.Combine(
+        private readonly string recoveryDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TouchClass_TimeMoneyCounter", "recovery.json");
+            "TouchClass_TimeMoneyCounter", "Recovery");
+        private string recoverySessionId = Guid.NewGuid().ToString("N");
+        private string RecoveryFilePath => Path.Combine(recoveryDirectory, recoverySessionId + ".json");
         private TimeSpan CurrentElapsed => elapsedTime + stopwatch.Elapsed;
 
         private readonly PersianCalendar persianCalendar = new PersianCalendar();
@@ -94,7 +96,7 @@ namespace TouchClass_TimeMoneyCounter
             numRate.Minimum = 0;
             numRate.Maximum = decimal.MaxValue;
             UpdatePersianDateTime();
-            btnRestore.Enabled = File.Exists(recoveryFilePath);
+            btnRestore.Enabled = false;
             initializingForm = false;
         }
 
@@ -751,7 +753,8 @@ namespace TouchClass_TimeMoneyCounter
         private void Form1_Load(object sender, EventArgs e)
         {
             UpdatePersianDateTime();
-            btnRestore.Enabled = File.Exists(recoveryFilePath);
+            RefreshRecoveryAvailability();
+            BeginInvoke(new Action(() => ShowRecoveryPicker(true)));
         }
 
         private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
@@ -993,53 +996,154 @@ namespace TouchClass_TimeMoneyCounter
                     return;
                 }
 
-                string? directory = Path.GetDirectoryName(recoveryFilePath);
-                if (directory != null) Directory.CreateDirectory(directory);
+                Directory.CreateDirectory(recoveryDirectory);
                 var state = new SessionRecoveryData
                 {
+                    SessionId = recoverySessionId,
+                    Title = txtTitle.Text,
                     TeacherName = teacher,
                     Category = currentCategory,
                     Rate = numRate.Value,
                     ElapsedTicks = CurrentElapsed.Ticks,
-                    Events = sessionEvents.ToList()
+                    Events = sessionEvents.ToList(),
+                    SavedAt = DateTime.Now,
+                    ProcessId = Environment.ProcessId,
+                    ProcessStartUtcTicks = GetCurrentProcessStartTicks(),
+                    IsTopMost = TopMost
                 };
-                File.WriteAllText(recoveryFilePath, JsonSerializer.Serialize(state));
-                if (btnRestore != null) btnRestore.Enabled = true;
+
+                string tempPath = RecoveryFilePath + ".tmp";
+                File.WriteAllText(tempPath, JsonSerializer.Serialize(state));
+                File.Move(tempPath, RecoveryFilePath, true);
+                if (btnRestore != null) RefreshRecoveryAvailability();
             }
             catch { /* Recovery must never interrupt the timer. */ }
+        }
+
+        private long GetCurrentProcessStartTicks()
+        {
+            try { return Process.GetCurrentProcess().StartTime.ToUniversalTime().Ticks; }
+            catch { return 0; }
         }
 
         private void DeleteRecoverySnapshot()
         {
             try
             {
-                if (File.Exists(recoveryFilePath)) File.Delete(recoveryFilePath);
-                if (btnRestore != null) btnRestore.Enabled = false;
+                if (File.Exists(RecoveryFilePath)) File.Delete(RecoveryFilePath);
+                if (btnRestore != null) RefreshRecoveryAvailability();
             }
             catch { }
         }
 
+        private void RefreshRecoveryAvailability()
+        {
+            if (btnRestore == null || btnRestore.IsDisposed) return;
+            btnRestore.Enabled = GetRecoverableSnapshots().Count > 0;
+        }
+
+        private void MigrateLegacyRecoveryFile()
+        {
+            string legacyPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TouchClass_TimeMoneyCounter", "recovery.json");
+            if (!File.Exists(legacyPath)) return;
+
+            try
+            {
+                SessionRecoveryData? legacy = JsonSerializer.Deserialize<SessionRecoveryData>(
+                    File.ReadAllText(legacyPath));
+                if (legacy != null)
+                {
+                    legacy.SessionId = Guid.NewGuid().ToString("N");
+                    legacy.SavedAt = File.GetLastWriteTime(legacyPath);
+                    legacy.ProcessId = 0;
+                    Directory.CreateDirectory(recoveryDirectory);
+                    string target = Path.Combine(recoveryDirectory, legacy.SessionId + ".json");
+                    File.WriteAllText(target, JsonSerializer.Serialize(legacy));
+                }
+                File.Delete(legacyPath);
+            }
+            catch { }
+        }
+
+        private List<SessionRecoveryData> GetRecoverableSnapshots()
+        {
+            MigrateLegacyRecoveryFile();
+            var snapshots = new List<SessionRecoveryData>();
+            if (!Directory.Exists(recoveryDirectory)) return snapshots;
+
+            foreach (string file in Directory.GetFiles(recoveryDirectory, "*.json"))
+            {
+                try
+                {
+                    SessionRecoveryData? state = JsonSerializer.Deserialize<SessionRecoveryData>(File.ReadAllText(file));
+                    if (state == null) continue;
+                    if (IsSnapshotProcessAlive(state)) continue;
+                    if (string.IsNullOrWhiteSpace(state.SessionId))
+                        state.SessionId = Path.GetFileNameWithoutExtension(file);
+                    snapshots.Add(state);
+                }
+                catch { /* Ignore damaged snapshots and keep scanning other sessions. */ }
+            }
+
+            return snapshots.OrderByDescending(x => x.SavedAt).ToList();
+        }
+
+        private static bool IsSnapshotProcessAlive(SessionRecoveryData state)
+        {
+            if (state.ProcessId <= 0) return false;
+            try
+            {
+                using Process process = Process.GetProcessById(state.ProcessId);
+                if (process.HasExited) return false;
+                long currentStartTicks = process.StartTime.ToUniversalTime().Ticks;
+                return state.ProcessStartUtcTicks > 0 && currentStartTicks == state.ProcessStartUtcTicks;
+            }
+            catch { return false; }
+        }
+
         private void RestoreRecoverySnapshot()
+        {
+            ShowRecoveryPicker(false);
+        }
+
+        private void ShowRecoveryPicker(bool startupPrompt)
         {
             try
             {
-                if (!File.Exists(recoveryFilePath))
+                List<SessionRecoveryData> snapshots = GetRecoverableSnapshots();
+                RefreshRecoveryAvailability();
+                if (snapshots.Count == 0)
                 {
-                    MessageBox.Show("اطلاعات ذخیره‌شده‌ای برای بازیابی وجود ندارد.", "بازیابی اطلاعات",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    btnRestore.Enabled = false;
+                    if (!startupPrompt)
+                        MessageBox.Show("هیچ جلسهٔ ذخیره‌شده‌ای برای بازیابی پیدا نشد.",
+                            "بازیابی اطلاعات", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
-                if (MessageBox.Show("اطلاعات فعلی با نسخه ذخیره‌شده جایگزین شود؟",
-                    "بازیابی اطلاعات", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                using RecoveryPickerForm picker = new RecoveryPickerForm(snapshots, VFont(9.5F));
+                if (picker.ShowDialog(this) != DialogResult.OK || picker.SelectedSnapshot == null) return;
+                ApplyRecoverySnapshot(picker.SelectedSnapshot);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("خواندن فهرست بازیابی انجام نشد.\n" + ex.Message,
+                    "خطا در بازیابی", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void ApplyRecoverySnapshot(SessionRecoveryData state)
+        {
+            try
+            {
+                if (MessageBox.Show(
+                    $"اطلاعات فعلی با جلسهٔ «{(string.IsNullOrWhiteSpace(state.Title) ? state.TeacherName : state.Title)}» جایگزین شود؟",
+                    "تأیید بازیابی", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     return;
 
-                SessionRecoveryData? state = JsonSerializer.Deserialize<SessionRecoveryData>(
-                    File.ReadAllText(recoveryFilePath));
-                if (state == null) return;
-
                 restoringRecovery = true;
+                recoverySessionId = state.SessionId;
                 currentCategory = state.Category ?? "";
                 updatingCategory = true;
                 foreach (CheckBox check in categoryChecks)
@@ -1047,9 +1151,11 @@ namespace TouchClass_TimeMoneyCounter
                 updatingCategory = false;
 
                 string prefix = currentCategory.Length == 0 ? "" : currentCategory + " استاد : ";
-                txtTitle.Text = state.TeacherName.Length == 0
-                    ? (prefix.Length == 0 ? TitlePlaceholder : prefix)
-                    : prefix + state.TeacherName;
+                txtTitle.Text = !string.IsNullOrWhiteSpace(state.Title)
+                    ? state.Title
+                    : (state.TeacherName.Length == 0
+                        ? (prefix.Length == 0 ? TitlePlaceholder : prefix)
+                        : prefix + state.TeacherName);
                 numRate.Value = Math.Max(numRate.Minimum, Math.Min(numRate.Maximum, state.Rate));
                 elapsedTime = TimeSpan.FromTicks(Math.Max(0, state.ElapsedTicks));
                 stopwatch.Reset();
@@ -1066,10 +1172,12 @@ namespace TouchClass_TimeMoneyCounter
                 btnStartPause.Text = "شروع";
                 isRateLocked = elapsedTime > TimeSpan.Zero || sessionEvents.Count > 0;
                 SetInputLock(isRateLocked);
+                TopMost = state.IsTopMost;
                 lblTime.Text = ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss"));
                 lblAmount.Text = ToPersianDigits(((decimal)CurrentElapsed.TotalMinutes * numRate.Value).ToString("N0"));
                 UpdateSessionTimes();
                 restoringRecovery = false;
+                SaveRecoverySnapshot(); // Claim the selected snapshot for this running application instance.
                 MessageBox.Show("اطلاعات جلسه با موفقیت بازیابی شد. زمان‌سنج در حالت توقف قرار دارد.",
                     "بازیابی انجام شد", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
@@ -1083,11 +1191,103 @@ namespace TouchClass_TimeMoneyCounter
 
         private sealed class SessionRecoveryData
         {
+            public string SessionId { get; set; } = "";
+            public string Title { get; set; } = "";
             public string TeacherName { get; set; } = "";
             public string Category { get; set; } = "";
             public decimal Rate { get; set; }
             public long ElapsedTicks { get; set; }
             public List<SessionEvent>? Events { get; set; } = new List<SessionEvent>();
+            public DateTime SavedAt { get; set; } = DateTime.Now;
+            public int ProcessId { get; set; }
+            public long ProcessStartUtcTicks { get; set; }
+            public bool IsTopMost { get; set; }
+        }
+
+        private sealed class RecoveryPickerForm : Form
+        {
+            private readonly ListBox list = new ListBox();
+            private readonly List<SessionRecoveryData> snapshots;
+
+            public SessionRecoveryData? SelectedSnapshot { get; private set; }
+
+            public RecoveryPickerForm(List<SessionRecoveryData> items, Font font)
+            {
+                snapshots = items;
+                Text = "بازیابی اطلاعات";
+                StartPosition = FormStartPosition.CenterParent;
+                FormBorderStyle = FormBorderStyle.FixedDialog;
+                MinimizeBox = false;
+                MaximizeBox = false;
+                ShowInTaskbar = false;
+                RightToLeft = RightToLeft.Yes;
+                RightToLeftLayout = true;
+                ClientSize = new Size(430, 300);
+                BackColor = Color.FromArgb(12, 17, 26);
+                ForeColor = Color.White;
+                Font = font;
+
+                var heading = new Label
+                {
+                    Text = "جلسه‌ای را که می‌خواهید بازیابی کنید انتخاب کنید:",
+                    Dock = DockStyle.Top,
+                    Height = 42,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    ForeColor = Color.White,
+                    BackColor = Color.Transparent
+                };
+                list.Dock = DockStyle.Fill;
+                list.Font = font;
+                list.BackColor = Color.FromArgb(20, 30, 43);
+                list.ForeColor = Color.White;
+                list.BorderStyle = BorderStyle.FixedSingle;
+                list.DisplayMember = nameof(RecoveryListItem.DisplayText);
+                foreach (SessionRecoveryData item in snapshots)
+                {
+                    string title = string.IsNullOrWhiteSpace(item.Title) ? "بدون عنوان" : item.Title;
+                    string duration = TimeSpan.FromTicks(Math.Max(0, item.ElapsedTicks)).ToString(@"hh\:mm\:ss");
+                    list.Items.Add(new RecoveryListItem(item,
+                        $"{title}   |   {duration}   |   {item.Rate:N0} تومان   |   {item.SavedAt:yyyy/MM/dd HH:mm}"));
+                }
+                if (list.Items.Count > 0) list.SelectedIndex = 0;
+
+                var buttons = new FlowLayoutPanel
+                {
+                    Dock = DockStyle.Bottom,
+                    Height = 48,
+                    FlowDirection = FlowDirection.LeftToRight,
+                    Padding = new Padding(8),
+                    BackColor = Color.Transparent
+                };
+                var restore = new Button { Text = "بازیابی", Width = 100, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "انصراف", Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
+                restore.Click += (_, _) =>
+                {
+                    if (list.SelectedItem is RecoveryListItem selected)
+                        SelectedSnapshot = selected.Data;
+                    else
+                        DialogResult = DialogResult.None;
+                };
+                buttons.Controls.Add(restore);
+                buttons.Controls.Add(cancel);
+                Controls.Add(list);
+                Controls.Add(heading);
+                Controls.Add(buttons);
+                AcceptButton = restore;
+                CancelButton = cancel;
+            }
+
+            private sealed class RecoveryListItem
+            {
+                public SessionRecoveryData Data { get; }
+                public string DisplayText { get; }
+                public RecoveryListItem(SessionRecoveryData data, string displayText)
+                {
+                    Data = data;
+                    DisplayText = displayText;
+                }
+                public override string ToString() => DisplayText;
+            }
         }
 
         private string FormatSessionStamp(DateTime value) =>
