@@ -402,7 +402,7 @@ namespace TouchClass_TimeMoneyCounter
         private void timer1_Tick(object? sender, EventArgs e)
         {
             TimeSpan t = CurrentElapsed;
-            lblTime.Text = ToPersianDigits(t.ToString(@"hh\:mm\:ss\:ff"));
+            lblTime.Text = ToPersianDigits(t.ToString(@"hh\:mm\:ss"));
             decimal totalAmount = (decimal)t.TotalMinutes * numRate.Value;
             lblAmount.Text = ToPersianDigits(totalAmount.ToString("N0"));
 
@@ -508,7 +508,7 @@ namespace TouchClass_TimeMoneyCounter
             timer1.Stop();
             running = false;
 
-            lblTime.Text = "۰۰:۰۰:۰۰:۰۰";
+            lblTime.Text = "۰۰:۰۰:۰۰";
             lblAmount.Text = "۰";
             btnStartPause.Text = "شروع";
             sessionEvents.Clear();
@@ -616,7 +616,7 @@ namespace TouchClass_TimeMoneyCounter
             sb.AppendLine("------------------------------");
             sb.AppendLine("مدت زمان نهایی");
             sb.AppendLine("------------------------------");
-            sb.AppendLine(ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss\:ff")));
+            sb.AppendLine(ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss")));
 
             sb.AppendLine();
             sb.AppendLine("------------------------------");
@@ -966,7 +966,7 @@ namespace TouchClass_TimeMoneyCounter
                 btnStartPause.Text = "شروع";
                 isRateLocked = elapsedTime > TimeSpan.Zero || sessionEvents.Count > 0;
                 SetInputLock(isRateLocked);
-                lblTime.Text = ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss\:ff"));
+                lblTime.Text = ToPersianDigits(CurrentElapsed.ToString(@"hh\:mm\:ss"));
                 lblAmount.Text = ToPersianDigits(((decimal)CurrentElapsed.TotalMinutes * numRate.Value).ToString("N0"));
                 restoringRecovery = false;
                 MessageBox.Show("اطلاعات جلسه با موفقیت بازیابی شد. زمان‌سنج در حالت توقف قرار دارد.",
