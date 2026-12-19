@@ -20,7 +20,6 @@ namespace TouchClass_TimeMoneyCounter
         private Stopwatch stopwatch = new Stopwatch();
         private TimeSpan elapsedTime = TimeSpan.Zero;
         private bool running = false;
-        private TimeSpan elapsedTime = TimeSpan.Zero;
         private readonly PrivateFontCollection privateFonts = new PrivateFontCollection();
         private FontFamily? vazirmatnFamily;
         private Button btnRestore = null!;
@@ -89,7 +88,6 @@ namespace TouchClass_TimeMoneyCounter
             txtTitle.Text = TitlePlaceholder;
             numRate.Minimum = 0;
             numRate.Maximum = decimal.MaxValue;
-            numRate.ValueChanged += numRate_ValueChanged_1;
             UpdatePersianDateTime();
             btnRestore.Enabled = File.Exists(recoveryFilePath);
         }
@@ -358,7 +356,6 @@ namespace TouchClass_TimeMoneyCounter
             lblTime.Text = ToPersianDigits(t.ToString(@"hh\:mm\:ss\:ff"));
             decimal totalAmount = (decimal)t.TotalMinutes * numRate.Value;
             lblAmount.Text = ToPersianDigits(totalAmount.ToString("N0"));
-            SaveRecoverySnapshot();
 
         }
 
@@ -753,6 +750,7 @@ namespace TouchClass_TimeMoneyCounter
         private void timerClock_Tick_1(object sender, EventArgs e)
         {
             UpdatePersianDateTime();
+            SaveRecoverySnapshot();
         }
 
         private void btnSave_Click(object sender, EventArgs e)
