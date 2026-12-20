@@ -1,0 +1,73 @@
+name: Build and release TimeRateCalculator-TouchClass
+
+on:
+  push:
+    branches:
+      - redesign/v1.5.0-compact-dark
+    tags:
+      - 'v1.5.0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj"
+
+      - name: Build Release
+        run: dotnet build "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj" --configuration Release --no-restore
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish "TouchClass_TimeMoneyCounter/TouchClass_TimeMoneyCounter.csproj" --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output ./publish
+
+      - name: Upload preview artifact
+        if: startsWith(github.ref, 'refs/heads/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: TimeRateCalculator-v1.5.0-preview-Windows-x64
+          path: ./publish/
+
+      - name: Package release ZIP
+        if: startsWith(github.ref, 'refs/tags/v1.5.0')
+        shell: pwsh
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./TimeRateCalculator-TouchClass-${{ github.ref_name }}-Windows-x64.zip -Force
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v1.5.0-beta.')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: TimeRateCalculator-TouchClass v1.5.0
+          prerelease: false
+          draft: false
+          generate_release_notes: false
+          body: |
+            نسخه جدید و پایدار برنامه محاسبه زمان و مبلغ تاچ کلاس
+
+            ### تغییرات و بهبودها :
+
+            - بازطراحی رابط کاربری با حفظ ابعاد کامپکت 294×478، تم تاریک و هاله‌های نوری آبی و سبز
+            - یکپارچه‌سازی فونت Vazirmatn به‌صورت داخلی، نمایش تاریخ و اعداد فارسی و بهبود خوانایی کنترل‌ها
+            - افزودن دسته‌بندی ضبط، ادیت و استریم، قفل هوشمند ورودی‌ها و اصلاح کامل فرایند ریست
+            - ذخیره‌سازی خودکار و بازیابی چندجلسه‌ای مستقل با امکان انتخاب جلسه، حتی پس از بسته‌شدن ناگهانی برنامه
+            - بهبود آیکن‌های سنجاق و بازیابی و ذخیره تصویر پنجره بدون ثبت پنجره‌های دیگر
+            - حفظ امکان اجرای هم‌زمان چند نمونه مستقل
+
+            سیستم مورد نیاز:
+
+            - Windows 10 / 11
+            - .NET Desktop Runtime 8 (در نسخه Self-contained ارائه‌شده، نصب جداگانه لازم نیست.)
+          files: TimeRateCalculator-TouchClass-${{ github.ref_name }}-Windows-x64.zip
