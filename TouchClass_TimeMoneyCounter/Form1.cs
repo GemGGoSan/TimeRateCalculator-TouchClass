@@ -753,8 +753,8 @@ namespace TouchClass_TimeMoneyCounter
         private void Form1_Load(object sender, EventArgs e)
         {
             UpdatePersianDateTime();
+            // Recovery is opened only when the operator clicks the recovery icon.
             RefreshRecoveryAvailability();
-            BeginInvoke(new Action(() => ShowRecoveryPicker(true)));
         }
 
         private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
@@ -1259,8 +1259,37 @@ namespace TouchClass_TimeMoneyCounter
                     Padding = new Padding(8),
                     BackColor = Color.Transparent
                 };
-                var restore = new Button { Text = "بازیابی", Width = 100, Height = 30, DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "انصراف", Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
+                var restore = new Button
+                {
+                    Text = "بازیابی",
+                    Width = 100,
+                    Height = 30,
+                    DialogResult = DialogResult.OK,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Color.Transparent,
+                    ForeColor = Color.White,
+                    UseVisualStyleBackColor = false
+                };
+                restore.FlatAppearance.BorderColor = Color.White;
+                restore.FlatAppearance.BorderSize = 1;
+                restore.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 48, 64);
+                restore.FlatAppearance.MouseDownBackColor = Color.FromArgb(48, 62, 80);
+
+                var cancel = new Button
+                {
+                    Text = "انصراف",
+                    Width = 100,
+                    Height = 30,
+                    DialogResult = DialogResult.Cancel,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Color.Transparent,
+                    ForeColor = Color.White,
+                    UseVisualStyleBackColor = false
+                };
+                cancel.FlatAppearance.BorderColor = Color.White;
+                cancel.FlatAppearance.BorderSize = 1;
+                cancel.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 48, 64);
+                cancel.FlatAppearance.MouseDownBackColor = Color.FromArgb(48, 62, 80);
                 restore.Click += (_, _) =>
                 {
                     if (list.SelectedItem is RecoveryListItem selected)
